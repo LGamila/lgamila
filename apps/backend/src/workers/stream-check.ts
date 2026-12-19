@@ -1,5 +1,5 @@
 import { serverToServer } from '@lgamila/shared';
-import type { SandboxedJob } from 'bullmq';
+import type { Job } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import cache from '@/lib/cache/default';
 import { db } from '@/lib/db';
@@ -23,7 +23,7 @@ interface StreamStatus {
   title: string | null;
 }
 
-export default async function (job: SandboxedJob<StreamCheckJob>) {
+export default async function (job: Job<StreamCheckJob>) {
   try {
     const streamerId = job.data.streamerId;
     

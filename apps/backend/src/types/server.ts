@@ -1,5 +1,4 @@
-import { app } from "../index";
-export type { User } from "@/lib/db/types";
+import type { app } from "../index";
 
 export type AppType = typeof app;
 

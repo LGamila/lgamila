@@ -1,4 +1,4 @@
-import type { SandboxedJob } from 'bullmq';
+import type { Job } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/db';
 import { streamer } from '@/lib/db/schema';
@@ -7,7 +7,7 @@ import { logger } from '@/lib/logger';
 import { streamCheckQueue } from '@/lib/queues/stream-check';
 import { JobName, type ScheduleStreamCheckJob } from '@/types/queues';
 
-export default async function (job: SandboxedJob<ScheduleStreamCheckJob>) {
+export default async function (job: Job<ScheduleStreamCheckJob>) {
   try {
     logger
       .withMetadata({
