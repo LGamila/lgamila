@@ -49,23 +49,21 @@ const main = async () => {
   return server;
 };
 
-if (require.main === module) {
-  process.on("SIGINT", () => {
-    logger.info("Received SIGINT");
-    process.exit(0);
-  });
+process.on("SIGINT", () => {
+  logger.info("Received SIGINT");
+  process.exit(0);
+});
 
-  process.on("exit", (code) => {
-    logger.info(`Process exited with code ${code}`);
-    process.exit(0);
-  });
+process.on("exit", (code) => {
+  logger.info(`Process exited with code ${code}`);
+  process.exit(0);
+});
 
-  main()
-    .then((server) => {
-      logger.info(`🚀 Server running at ${server.url}`);
-    })
-    .catch((err) => {
-      logger.withError(err).error("Error starting server");
-      process.exit(1);
-    });
-}
+main()
+  .then((server) => {
+    logger.info(`🚀 Server running at ${server.url}`);
+  })
+  .catch((err) => {
+    logger.withError(err).error("Error starting server");
+    process.exit(1);
+  });

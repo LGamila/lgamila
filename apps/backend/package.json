@@ -5,6 +5,7 @@
     "dev:worker": "bun run --hot src/worker.ts",
     "dev:server": "bun run --hot src/index.ts",
     "start": "bun run src/index.ts",
+    "compile": "bun compile --minify src/main.ts --outfile dist/lgamila",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

@@ -1,15 +1,9 @@
-FROM node:22.23.4-alpine@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS node-runtime
-
-FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS production
+FROM node:22.23.4-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS build
 
 WORKDIR /app
 
-# Use patched Node for pnpm and dependency lifecycle scripts.
-COPY --from=node-runtime /usr/local/bin/node /usr/local/bin/node
-COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
-    ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
-RUN apk add --no-cache curl
+# Node runs pnpm, Bun compiles the backend.
+COPY --from=oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 /usr/local/bin/bun /usr/local/bin/bun
 RUN npm install -g corepack
 RUN corepack enable
 
@@ -23,14 +17,18 @@ COPY packages/shared/package.json ./packages/shared/
 COPY packages/logging/package.json ./packages/logging/
 COPY packages/typescript-config/package.json ./packages/typescript-config/
 
-# Install pnpm and production dependencies only
-RUN apk add --no-cache --virtual .build-deps python3 make g++ && \
-    pnpm install --frozen-lockfile --prod && \
-    apk del .build-deps
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
-COPY . .
+COPY apps/backend ./apps/backend
+COPY packages/shared ./packages/shared
+COPY packages/logging ./packages/logging
+COPY packages/typescript-config ./packages/typescript-config
 
-USER bun
+RUN pnpm --filter @lgamila/backend run compile
+
+FROM gcr.io/distroless/base-debian12:nonroot@sha256:7f0c72cd138b442ae0deeb69c08b1acf5525439ba251a49ad93c320a061567e5 AS production
+
+COPY --from=build /app/apps/backend/dist/lgamila /app/lgamila
 
 # Set production environment
 ENV NODE_ENV=production
@@ -39,10 +37,6 @@ ENV PORT=3000
 # Expose port
 EXPOSE 3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:3000/health || exit 1
-
-# Start server
-WORKDIR /app/apps/backend
-CMD ["bun", "run", "src/index.ts"]
+# Start the API server, pass "worker" to run the queue workers instead
+ENTRYPOINT ["/app/lgamila"]
+CMD ["web"]
